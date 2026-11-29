@@ -66,7 +66,7 @@ One Markdown file, `plans/<ticket-id>-<slug>.md`, with these sections:
 
 | § | Section | What makes it different |
 |:-:|---|---|
-| 0 | **Contract** | The branch name, the base SHA from a freshly fetched `origin/<integration>`, the commit format, the PR target, and the reviewer and implementer models |
+| 0 | **Contract** | The branch name, the base SHA from a freshly fetched `origin/<integration>`, the commit format, the PR target, and the models for the four roles |
 | 1 | **Context** | Every claim cites `path/to/file.ext:line`, read at that SHA. A search that found nothing counts as a finding too |
 | 2 | **Research** | Each borrowed pattern or library, and *why it applies here* |
 | 3 | **Decisions** | Numbered, each with a rejected alternative. An open question gets a safe default and a gating step instead of a silent guess |
@@ -121,8 +121,8 @@ flowchart LR
 
 ## 📦 Install
 
-Every agent needs the same folder, `skills/implementation-plan/`. Keep `SKILL.md` and
-`template.md` together and keep the folder named `implementation-plan`.
+Every agent needs the same folder, `skills/implementation-plan/`. Keep `SKILL.md`,
+`template.md` and `lessons-template.md` together and keep the folder named `implementation-plan`.
 
 | Agent | Fastest install |
 |---|---|
@@ -292,19 +292,45 @@ differ, along with the places that repeat them (see the [FAQ](#faq)).
 | Commit | `<TICKET-ID> <Sentence case imperative description>`, under 72 characters, no trailing period |
 | Shape | One ticket · one branch · one commit per step · one PR |
 
-**Model roles.** The skill names two roles, not models, so it works in every agent:
+**Model roles.** The skill names four roles, not models, so it works in every agent:
 
 | Role | Does | Claude Code | Codex | Antigravity | Any other agent |
 |---|---|---|---|---|---|
-| **Reviewer** | Plans, decides, reviews each step | Latest Fable, else Opus | Strongest model, high reasoning | `pro` | Strongest model it offers |
-| **Implementer** | Builds one step at a time | Latest Sonnet, high effort | A faster model, or the same one at lower effort | `flash` | A cheaper capable model |
+| **Reviewer** | Plans, decides, reviews normal and risky steps | Latest Fable, else Opus | Strongest model, high reasoning | `pro` | Strongest model it offers |
+| **Light reviewer** | Reviews mechanical steps | Latest Opus | Strongest model, medium reasoning | `pro` | The reviewer, or the next strongest |
+| **Implementer** | Builds normal steps (standard effort) and risky ones (high) | Latest Sonnet, medium / high effort | A faster model at medium / high reasoning | `flash` | A cheaper capable model |
+| **Light implementer** | Builds mechanical steps | Latest Haiku, high effort | The fastest model it offers | `flash` | Its cheapest capable model |
 
-At the start of a plan the agent picks a real model for each role and records both in the plan's
-§0. The rest of the plan says *reviewer* and *implementer*, so it stays correct if the models
-change; only the Session log records which models actually ran each step. To choose your own
-models, name them in your request or in your own or your project's `CLAUDE.md`,
-`AGENTS.md` or `GEMINI.md`; that wins over the defaults. An agent with no subagents builds each
-step itself, then reviews it as the reviewer before committing.
+Every step in a plan is tagged `mechanical`, `normal` or `risky`, and the tag decides who builds it
+and who reviews it:
+
+| Step tag | Built by | Reviewed by |
+|---|---|---|
+| `mechanical`: the plan names every file and the exact change | Light implementer | Light reviewer |
+| `normal`: needs reading the code to decide how | Implementer, standard effort | Reviewer |
+| `risky`: money, permissions, migrations, security, production | Implementer, high effort | Reviewer + second opinion |
+
+A build that fails moves up one level instead of being retried: a failed mechanical or normal step
+is rebuilt by the implementer at high effort, and a mechanical step whose diff strays from the plan
+goes to the reviewer. Cheap models do the work that needs no judgment, and the strongest model
+still checks everything that does.
+
+At the start of a plan the agent picks a real model for each role and records them in the plan's
+§0. The rest of the plan uses the role names, so it stays correct if the models change; only the
+Session log records which models actually ran each step. To choose your own models, name them in
+your request or in your own or your project's `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`; that wins
+over the defaults. An agent with no subagents builds each step itself, then reviews it as the
+reviewer before committing.
+
+**Lessons.** The skill learns from the plans it finishes. When a plan's last step lands, the
+reviewer reads its Session log and writes up to three lessons: a step type that was tagged wrong, a
+kind of step the light implementer keeps failing, a Verify line that missed a real bug. General
+lessons go in a user-level file (`~/.claude/implementation-plan/lessons.md`, or the equivalent for
+your agent), and project-specific traps go in the project's `plans/lessons.md`. The planner reads
+both before writing the next plan. The files are capped so they stay cheap to read, and a lesson
+never changes the rules by itself: one seen three times is proposed to you as a rule to add. The
+user-level file also keeps a Results table (first-pass rate per builder, escalations, takeovers),
+so you can see whether the cheaper roles are paying off.
 
 <a id="faq"></a>
 
@@ -373,7 +399,8 @@ to say what worked, what didn't, or which agent you'd like supported next.
 └── marketplace.json     lets this repo be added as a plugin marketplace
 skills/implementation-plan/
 ├── SKILL.md             the skill's instructions
-└── template.md          the plan template; every ">" line is an authoring rule
+├── template.md          the plan template; every ">" line is an authoring rule
+└── lessons-template.md  the starting shape of a lessons file
 ```
 
 ## 📄 License
