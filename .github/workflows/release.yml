@@ -1,0 +1,39 @@
+name: Release
+
+# Push a tag such as v1.2.0 to publish a release with the skill as a zip.
+# The tag must match the version in both .claude-plugin manifests.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the plugin version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          plugin=$(jq -r '.version' .claude-plugin/plugin.json)
+          market=$(jq -r '.plugins[] | select(.name == "implementation-plan") | .version' .claude-plugin/marketplace.json)
+          if [ "$plugin" != "$tag" ] || [ "$market" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match plugin.json ($plugin) and marketplace.json ($market)"
+            exit 1
+          fi
+
+      - name: Build the zip
+        run: |
+          cd skills
+          zip -r ../implementation-plan.zip implementation-plan
+          unzip -l ../implementation-plan.zip
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" implementation-plan.zip \
+            --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

@@ -133,6 +133,7 @@ Every agent needs the same folder, `skills/implementation-plan/`. Keep `SKILL.md
 | **Gemini CLI** | `gemini skills install <repo-url> --path skills/implementation-plan` |
 | **GitHub Copilot** | `gh skill install lllmoseslll/claude-implementation-plan-skill implementation-plan` |
 | **Cursor · OpenCode** | `npx skills add … -a cursor` or `-a opencode` |
+| **No GitHub access** | [Install from the zip](#install-zip) |
 
 Open your agent below for the full steps and the manual copy option.
 
@@ -266,6 +267,58 @@ Use `npx skills add … -a cursor` or `-a opencode`, or copy the folder by hand:
 > cp -r claude-implementation-plan-skill/skills/implementation-plan .agents/skills/
 > ```
 
+<a id="troubleshooting"></a>
+
+### Install troubleshooting
+
+Every install method above downloads from GitHub. The repo is public, so an install that fails
+with a connection error means the computer can't reach github.com.
+
+<details>
+<summary><b><code>Failed to connect to github.com port 443</code> or <code>Could not connect to server</code></b></summary>
+
+The network is blocking GitHub. To find out why:
+
+1. Run `curl -I https://github.com`. If it hangs or times out, GitHub is blocked on this network.
+2. On a work network with a proxy, point git at the proxy, then install again:
+   `git config --global http.proxy http://<proxy-host>:<port>`
+3. Pause a VPN or antivirus that scans web traffic, or try another network. A phone hotspot is
+   the quickest test.
+
+If GitHub stays blocked, [install from the zip](#install-zip).
+
+</details>
+
+<details>
+<summary><b><code>Host key verification failed</code> (SSH)</b></summary>
+
+Claude Code tries SSH when HTTPS fails, and this machine has never connected to GitHub over SSH.
+Run `ssh -T git@github.com` once, check the fingerprint it shows against
+[GitHub's published fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints),
+and type `yes`. If HTTPS failed too, fix the connection first, since SSH goes to the same host.
+
+</details>
+
+<a id="install-zip"></a>
+<details>
+<summary><b>Install from the zip (no git or GitHub needed on this machine)</b></summary>
+
+Every release has the skill as one zip:
+[implementation-plan.zip](https://github.com/lllmoseslll/claude-implementation-plan-skill/releases/latest/download/implementation-plan.zip)
+(latest version, or see [all releases](https://github.com/lllmoseslll/claude-implementation-plan-skill/releases)).
+Download it on any machine that can reach GitHub, or ask someone to send it to you.
+
+1. Unzip it. You get a folder named `implementation-plan` with `SKILL.md` inside.
+2. Put that folder in your agent's skills folder (listed for each agent above). For Claude Code
+   that is `~/.claude/skills/implementation-plan/`, which on Windows is
+   `%USERPROFILE%\.claude\skills\implementation-plan\`.
+3. Restart the agent.
+
+A zip install does not update itself. To update, download the latest zip and replace the folder,
+or switch to the plugin or `npx skills` once GitHub works.
+
+</details>
+
 <a id="use"></a>
 
 ## 🚀 Use
@@ -397,6 +450,8 @@ to say what worked, what didn't, or which agent you'd like supported next.
 .claude-plugin/
 ├── plugin.json          Claude Code plugin manifest
 └── marketplace.json     lets this repo be added as a plugin marketplace
+.github/workflows/
+└── release.yml          publishes the release zip when a v* tag is pushed
 skills/implementation-plan/
 ├── SKILL.md             the skill's instructions
 ├── template.md          the plan template; every ">" line is an authoring rule
